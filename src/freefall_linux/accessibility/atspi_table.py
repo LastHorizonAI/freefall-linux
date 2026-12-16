@@ -114,3 +114,34 @@ def scan_desktop_elements(
 
     walk(desktop, depth=0, in_matching_window=(window_filter is None))
     return results
+
+# X11 xdotool fallback when AT-SPI2 exposes fewer than 5 desktop controls
+_orig_scan_desktop_elements = scan_desktop_elements
+
+def scan_desktop_elements(*args, **kwargs):
+    results = _orig_scan_desktop_elements(*args, **kwargs)
+    if len(results) >= 5:
+        return results
+    import subprocess
+    try:
+        wids = subprocess.check_output(["xdotool", "search", "--onlyvisible", "--name", ".*"], text=True).splitlines()
+        for wid in wids:
+            name = subprocess.check_output(["xdotool", "getwindowname", wid], text=True).strip()
+            geom = subprocess.check_output(["xdotool", "getwindowgeometry", "--shell", wid], text=True)
+            vals = dict(line.split("=", 1) for line in geom.splitlines() if "=" in line)
+            w, h = int(vals.get("WIDTH", 0)), int(vals.get("HEIGHT", 0))
+            if not name or w < 30 or h < 20:
+                continue
+            results.append(UIElement(
+                index=len(results) + 1,
+                role="window",
+                name=name,
+                x=int(vals.get("X", 0)),
+                y=int(vals.get("Y", 0)),
+                width=w,
+                height=h,
+                is_secret=False,
+            ))
+    except Exception:
+        pass
+    return results
