@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "freefall-linux"
+version = "0.1.0"
+description = "Open-source Linux X11 desktop screen-and-action agent client with AT-SPI2 and GTK3/Cairo overlay"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "mss",
+    "Pillow",
+    "python-xlib",
+    "pynput",
+    "evdev",
+    "openai",
+    "mcp",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+freefall-linux = "freefall_linux.brain.agent:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
